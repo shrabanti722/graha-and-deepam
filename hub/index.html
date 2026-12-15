@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#070516" />
+    <title>Graha &amp; Light the Deepam: two small games</title>
+    <meta
+      name="description"
+      content="Two browser games, no download: Graha, a one-button orbit game, and Light the Deepam, a daily light puzzle. Play solo or challenge a friend with a link."
+    />
+    <link rel="canonical" href="https://graha-and-deepam.netlify.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Graha &amp; Light the Deepam" />
+    <meta property="og:title" content="Graha &amp; Light the Deepam: two small games" />
+    <meta
+      property="og:description"
+      content="Orbit from world to world in Graha. Turn the mirrors and kindle every lamp in Light the Deepam. Play in the browser and challenge a friend with a link."
+    />
+    <meta property="og:url" content="https://graha-and-deepam.netlify.app/" />
+    <meta property="og:image" content="https://graha-and-deepam.netlify.app/og-v1.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Previews of the two games: Graha, an orbit game, and Light the Deepam, a light puzzle." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Graha &amp; Light the Deepam: two small games" />
+    <meta
+      name="twitter:description"
+      content="Orbit from world to world in Graha. Turn the mirrors and kindle every lamp in Light the Deepam."
+    />
+    <meta name="twitter:image" content="https://graha-and-deepam.netlify.app/og-v1.jpg" />
+    <style>
+      :root {
+        --gold: #ffe9a8;
+        --ink: #e9e2ff;
+        --dim: #b3a8d6;
+        --card: rgba(18, 11, 48, 0.72);
+        --line: rgba(255, 226, 150, 0.22);
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; }
+      html { background: #171049; }
+      body {
+        min-height: 100vh;
+        color: var(--ink);
+        font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+        background:
+          radial-gradient(900px 520px at 50% 115%, rgba(255, 140, 90, 0.28), transparent 70%),
+          linear-gradient(180deg, #070516 0%, #171049 55%, #34195a 100%);
+        overflow-x: hidden;
+      }
+      .stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+      main {
+        position: relative; z-index: 1;
+        max-width: 1040px; margin: 0 auto;
+        padding: clamp(28px, 6vw, 64px) clamp(16px, 4vw, 32px) 40px;
+      }
+      header { text-align: center; margin-bottom: clamp(24px, 5vw, 44px); }
+      .kicker {
+        margin: 0 0 12px; font-size: 13px; font-weight: 600;
+        letter-spacing: 0.32em; text-transform: uppercase; color: var(--dim);
+      }
+      h1 {
+        margin: 0; font-family: Georgia, "Times New Roman", serif; font-weight: 700;
+        font-size: clamp(34px, 7vw, 62px); line-height: 1.08; letter-spacing: 0.02em;
+        text-wrap: balance;
+        background: linear-gradient(180deg, #fff3c4, #ffc15a);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+        filter: drop-shadow(0 0 28px rgba(255, 180, 84, 0.35));
+      }
+      .lede {
+        margin: 16px auto 0; max-width: 560px; font-size: clamp(16px, 2.3vw, 19px);
+        line-height: 1.55; color: var(--dim);
+      }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 3vw, 28px); }
+      @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+      .card {
+        display: flex; flex-direction: column; text-decoration: none; color: inherit;
+        background: var(--card); border: 1px solid var(--line); border-radius: 22px;
+        overflow: hidden; backdrop-filter: blur(6px);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+        transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      }
+      .card:hover, .card:focus-visible {
+        transform: translateY(-4px); border-color: rgba(255, 226, 150, 0.55);
+        box-shadow: 0 22px 60px rgba(255, 170, 70, 0.18);
+        outline: none;
+      }
+      .card:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+      .card img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; background: #0b0820; }
+      .body { padding: 20px 22px 24px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+      .tag {
+        align-self: flex-start; font-size: 11.5px; font-weight: 700; letter-spacing: 0.2em;
+        text-transform: uppercase; color: #ffd98a; border: 1px solid var(--line);
+        border-radius: 999px; padding: 5px 11px;
+      }
+      h2 { margin: 2px 0 0; font-family: Georgia, serif; font-size: 28px; color: var(--gold); }
+      .body p { margin: 0; line-height: 1.55; color: var(--ink); opacity: 0.92; }
+      .facts { margin: 4px 0 0; padding: 0; list-style: none; color: var(--dim); font-size: 14.5px; line-height: 1.7; }
+      .facts li::before { content: "✦"; color: #ffc15a; margin-right: 9px; font-size: 11px; vertical-align: 1px; }
+      .play {
+        margin-top: auto; padding-top: 12px; align-self: stretch; text-align: center;
+      }
+      .play span {
+        display: inline-block; width: 100%; padding: 14px 18px; border-radius: 14px;
+        font-weight: 700; font-size: 17px; letter-spacing: 0.04em; color: #2a1704;
+        background: linear-gradient(180deg, #ffe29a, #ffb84e);
+        box-shadow: 0 8px 24px rgba(255, 170, 70, 0.28);
+      }
+      .card:hover .play span { filter: brightness(1.06); }
+      footer { margin-top: clamp(26px, 5vw, 44px); text-align: center; color: var(--dim); font-size: 14.5px; line-height: 1.7; }
+      footer strong { color: var(--ink); font-weight: 600; }
+      @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
+    </style>
+  </head>
+  <body>
+    <canvas class="stars" id="stars" aria-hidden="true"></canvas>
+    <main>
+      <header>
+        <p class="kicker">Two small games</p>
+        <h1>Graha &amp; Light the Deepam</h1>
+        <p class="lede">
+          One is about orbit and timing, the other about light and patience. Both run right in your
+          browser, with nothing to install. Pick one.
+        </p>
+      </header>
+
+      <div class="grid">
+        <a class="card" href="https://graha-orbit-game.netlify.app/" aria-label="Play Graha">
+          <img src="img/graha.jpg" width="1200" height="630" alt="Graha: a glowing ship leaves orbit around a ringed planet." />
+          <div class="body">
+            <span class="tag">Reflex · one button</span>
+            <h2>Graha</h2>
+            <p>
+              Circle a planet, tap to let go, and fly straight into the pull of the next world.
+              Climb as far as you can before the dark catches up.
+            </p>
+            <ul class="facts">
+              <li>One tap is the whole game</li>
+              <li>A new course every day</li>
+              <li>Race a friend’s ghost from a link</li>
+            </ul>
+            <div class="play"><span>Play Graha</span></div>
+          </div>
+        </a>
+
+        <a class="card" href="https://light-the-deepam-game.netlify.app/" aria-label="Play Light the Deepam">
+          <img src="img/deepam.jpg" width="1200" height="630" alt="Light the Deepam: a beam of light bounces off mirrors and lights four lamps." />
+          <div class="body">
+            <span class="tag">Puzzle · calm</span>
+            <h2>Light the Deepam</h2>
+            <p>
+              Turn the mirrors, split the beam, and guide the light until every lamp is kindled.
+              Fewer moves earn more stars.
+            </p>
+            <ul class="facts">
+              <li>A new puzzle every day, plus 60 levels</li>
+              <li>A hint when you get stuck</li>
+              <li>Challenge a friend with a link</li>
+            </ul>
+            <div class="play"><span>Play Light the Deepam</span></div>
+          </div>
+        </a>
+      </div>
+
+      <footer>
+        <p><strong>Play solo, or send a friend a challenge.</strong> No account, no download, nothing to install.</p>
+      </footer>
+    </main>
+
+    <script>
+      // A quiet starfield, drawn once and redrawn on resize. No animation to keep it light.
+      (function () {
+        var c = document.getElementById("stars"), g = c.getContext("2d");
+        function draw() {
+          var w = (c.width = innerWidth), h = (c.height = innerHeight), s = 5;
+          g.clearRect(0, 0, w, h);
+          var n = Math.round((w * h) / 5200);
+          for (var i = 0; i < n; i++) {
+            s = (s * 1664525 + 1013904223) >>> 0; var x = (s / 4294967296) * w;
+            s = (s * 1664525 + 1013904223) >>> 0; var y = (s / 4294967296) * h;
+            s = (s * 1664525 + 1013904223) >>> 0; var r = 0.3 + (s / 4294967296) * 1.2;
+            g.globalAlpha = 0.25 + (s % 7) / 9;
+            g.fillStyle = "#fff4dc"; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+          }
+        }
+        draw(); addEventListener("resize", draw);
+      })();
+    </script>
+  </body>
+</html>

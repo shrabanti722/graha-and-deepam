@@ -1,0 +1,140 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#05030f}canvas{display:block}</style></head>
+<body><canvas id="c" width="1200" height="630"></canvas>
+<script>
+// Source of the link-preview image. Render with:  npm run og   (needs Google Chrome)
+const c = document.getElementById('c'), g = c.getContext('2d'), W = 1200, H = 630;
+let seed = 7; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+
+// Sky
+let sky = g.createLinearGradient(0, 0, 0, H);
+sky.addColorStop(0, '#070516'); sky.addColorStop(0.55, '#170f4a'); sky.addColorStop(1, '#3a1c5e');
+g.fillStyle = sky; g.fillRect(0, 0, W, H);
+let warm = g.createRadialGradient(W * 0.62, H * 1.05, 0, W * 0.62, H * 1.05, 520);
+warm.addColorStop(0, 'rgba(255,140,90,0.28)'); warm.addColorStop(1, 'rgba(255,140,90,0)');
+g.fillStyle = warm; g.fillRect(0, 0, W, H);
+
+// Faint mandala behind the scene
+g.save(); g.translate(880, 330); g.strokeStyle = 'rgba(255,226,150,0.07)'; g.lineWidth = 1.4;
+for (const [n, r0, r1, w] of [[12, 120, 330, 70], [24, 220, 520, 60]]) {
+  for (let i = 0; i < n; i++) { g.save(); g.rotate(i / n * Math.PI * 2); g.beginPath();
+    g.moveTo(r0, 0); g.quadraticCurveTo((r0 + r1) / 2, -w, r1, 0); g.quadraticCurveTo((r0 + r1) / 2, w, r0, 0); g.stroke(); g.restore(); }
+}
+g.restore();
+
+// Stars
+for (let i = 0; i < 260; i++) {
+  const x = rnd() * W, y = rnd() * H * 0.92, r = 0.4 + rnd() * 1.4;
+  g.globalAlpha = 0.25 + rnd() * 0.75; g.fillStyle = '#fff4dc';
+  g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+}
+g.globalAlpha = 1;
+
+const planets = [
+  { x: 835, y: 455, r: 64, core: '#f2f6ff', edge: '#8fa3d6', rgb: '190,210,255', ring: true },  // Chandra
+  { x: 1040, y: 195, r: 44, core: '#ffd27a', edge: '#e8731e', rgb: '255,170,60' },             // Surya
+  { x: 745, y: 105, r: 28, core: '#ffe6f3', edge: '#d77bb0', rgb: '255,170,220' },              // Shukra
+  { x: 1120, y: 470, r: 34, core: '#c4acff', edge: '#432a7a', rgb: '170,120,255', ring: true }, // Rahu
+  { x: 585, y: 520, r: 22, core: '#a6f0b0', edge: '#2f8a5a', rgb: '110,230,150' },              // Budha
+];
+function planet(p) {
+  const { x, y, r, rgb } = p;
+  g.save(); g.setLineDash([7, 10]); g.strokeStyle = `rgba(${rgb},0.22)`; g.lineWidth = 1.5;
+  g.beginPath(); g.arc(x, y, r + 78, 0, 7); g.stroke(); g.restore();
+  const aura = g.createRadialGradient(x, y, r * 0.8, x, y, r * 2.8);
+  aura.addColorStop(0, `rgba(${rgb},0.38)`); aura.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = aura; g.beginPath(); g.arc(x, y, r * 2.8, 0, 7); g.fill();
+  const ring = (front) => { g.save(); g.translate(x, y); g.rotate(-0.35); g.strokeStyle = `rgba(${rgb},0.75)`;
+    g.lineWidth = Math.max(2, r * 0.12); g.beginPath();
+    front ? g.ellipse(0, 0, r * 1.75, r * 0.5, 0, 0, Math.PI) : g.ellipse(0, 0, r * 1.75, r * 0.5, 0, Math.PI, Math.PI * 2);
+    g.stroke(); g.restore(); };
+  if (p.ring) ring(false);
+  const body = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+  body.addColorStop(0, p.core); body.addColorStop(1, p.edge);
+  g.fillStyle = body; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip();
+  g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = r * 0.14;
+  for (let k = -1; k <= 1; k++) { g.beginPath(); g.ellipse(x, y + k * r * 0.42, r * 1.1, r * 0.22, -0.25, 0, 7); g.stroke(); }
+  const shade = g.createRadialGradient(x + r * 0.5, y + r * 0.5, r * 0.2, x + r * 0.5, y + r * 0.5, r * 1.6);
+  shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(5,2,20,0.55)');
+  g.fillStyle = shade; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore();
+  if (p.ring) ring(true);
+}
+
+// The flight: an orbit around Chandra, then a straight line towards Surya.
+const P1 = planets[0], R = 104;
+const th0 = (80 * Math.PI) / 180, th1 = (220 * Math.PI) / 180;
+const dirx = -Math.sin(th1), diry = Math.cos(th1);
+const sx = P1.x + Math.cos(th1) * R, sy = P1.y + Math.sin(th1) * R; // release point
+const shipT = 175;
+
+planets.slice(0, 1).forEach(planet);
+g.strokeStyle = 'rgba(190,210,255,0.4)'; g.lineWidth = 1.5; g.beginPath(); g.arc(P1.x, P1.y, R, 0, 7); g.stroke();
+planets.slice(1).forEach(planet);
+
+// Aiming guide
+g.save(); g.lineCap = 'round'; g.setLineDash([2, 12]); g.lineWidth = 3;
+for (let d = shipT; d < shipT + 330; d += 6) {
+  g.strokeStyle = `rgba(255,240,190,${0.7 * (1 - (d - shipT) / 330)})`;
+  g.beginPath(); g.moveTo(sx + dirx * d, sy + diry * d); g.lineTo(sx + dirx * (d + 6), sy + diry * (d + 6)); g.stroke();
+}
+g.restore();
+
+// Trail: along the orbit then the line, fading in towards the ship
+g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+const pts = [];
+for (let a = th0; a <= th1; a += 0.03) pts.push([P1.x + Math.cos(a) * R, P1.y + Math.sin(a) * R]);
+for (let d = 0; d <= shipT; d += 4) pts.push([sx + dirx * d, sy + diry * d]);
+for (let i = 1; i < pts.length; i++) {
+  const f = i / pts.length;
+  g.strokeStyle = `rgba(255,226,150,${f * f * 0.7})`; g.lineWidth = 2 + f * 11;
+  g.beginPath(); g.moveTo(...pts[i - 1]); g.lineTo(...pts[i]); g.stroke();
+}
+const shx = sx + dirx * shipT, shy = sy + diry * shipT;
+const halo = g.createRadialGradient(shx, shy, 0, shx, shy, 62);
+halo.addColorStop(0, 'rgba(255,226,150,0.85)'); halo.addColorStop(1, 'rgba(255,226,150,0)');
+g.fillStyle = halo; g.beginPath(); g.arc(shx, shy, 62, 0, 7); g.fill();
+g.fillStyle = '#fff'; g.beginPath(); g.arc(shx, shy, 8.5, 0, 7); g.fill();
+g.restore();
+
+// Sparkle stars along the way
+function sparkle(x, y, r) {
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const gl = g.createRadialGradient(x, y, 0, x, y, r * 2.6);
+  gl.addColorStop(0, 'rgba(255,226,150,0.6)'); gl.addColorStop(1, 'rgba(255,226,150,0)');
+  g.fillStyle = gl; g.beginPath(); g.arc(x, y, r * 2.6, 0, 7); g.fill();
+  g.fillStyle = '#fff3c4'; g.beginPath();
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rad = k % 2 ? r * 0.3 : r; g.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); }
+  g.closePath(); g.fill(); g.restore();
+}
+sparkle(sx + dirx * 330 + 18, sy + diry * 330 - 14, 16);
+sparkle(sx + dirx * 250 - 20, sy + diry * 250 + 6, 12);
+sparkle(920, 90, 13); sparkle(655, 300, 11); sparkle(1090, 345, 12); sparkle(960, 585, 11);
+
+// The dark, rising along the bottom
+g.beginPath(); g.moveTo(0, H + 5); g.lineTo(0, 592);
+for (let x = 0; x <= W + 12; x += 12) g.lineTo(x, 592 + Math.sin(x * 0.018) * 9 + Math.sin(x * 0.047 + 1) * 5);
+g.lineTo(W, H + 5); g.closePath();
+const glow = g.createLinearGradient(0, 530, 0, 610); glow.addColorStop(0, 'rgba(40,12,80,0)'); glow.addColorStop(1, 'rgba(40,12,80,0.7)');
+g.fillStyle = glow; g.fillRect(0, 520, W, 100);
+const mass = g.createLinearGradient(0, 592, 0, H); mass.addColorStop(0, 'rgba(6,2,16,0.97)'); mass.addColorStop(1, '#010006');
+g.fillStyle = mass; g.fill();
+
+// Left-side text panel: soften the scene behind the title
+const fade = g.createLinearGradient(0, 0, 640, 0);
+fade.addColorStop(0, 'rgba(5,3,15,0.78)'); fade.addColorStop(0.75, 'rgba(5,3,15,0.35)'); fade.addColorStop(1, 'rgba(5,3,15,0)');
+g.fillStyle = fade; g.fillRect(0, 0, 640, H);
+
+// Title
+g.textBaseline = 'alphabetic';
+g.font = '600 22px "Avenir Next", "Segoe UI", sans-serif'; g.letterSpacing = '6px'; g.fillStyle = '#bdb0dc';
+g.fillText('GRAHA · THE WANDERERS', 74, 188);
+g.font = '700 170px Georgia, serif'; g.letterSpacing = '26px';
+const tg = g.createLinearGradient(0, 200, 0, 340); tg.addColorStop(0, '#fff3c4'); tg.addColorStop(1, '#ffc15a');
+g.shadowColor = 'rgba(255,180,84,0.65)'; g.shadowBlur = 46; g.fillStyle = tg; g.fillText('GRAHA', 66, 342);
+g.shadowBlur = 0; g.shadowColor = 'transparent';
+g.font = 'italic 400 38px Georgia, serif'; g.letterSpacing = '1px'; g.fillStyle = '#e1d5ff';
+g.fillText('orbit · let go · reach the next world', 74, 408);
+g.font = '700 21px "Avenir Next", "Segoe UI", sans-serif'; g.letterSpacing = '3px'; g.fillStyle = 'rgba(255,233,168,0.85)';
+g.fillText('ONE BUTTON  ·  A NEW COURSE DAILY  ·  RACE A FRIEND’S GHOST', 74, 482);
+</script></body></html>

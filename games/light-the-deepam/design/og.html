@@ -1,0 +1,133 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#05030f}canvas{display:block}</style></head>
+<body><canvas id="c" width="1200" height="630"></canvas>
+<script>
+// Source of the link-preview image. Render with:  npm run og   (needs Google Chrome)
+const c = document.getElementById('c'), g = c.getContext('2d'), W = 1200, H = 630;
+let seed = 11; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+const GOLD = '255,226,150';
+
+let sky = g.createLinearGradient(0, 0, 0, H);
+sky.addColorStop(0, '#080618'); sky.addColorStop(0.5, '#171049'); sky.addColorStop(1, '#34195a');
+g.fillStyle = sky; g.fillRect(0, 0, W, H);
+let warm = g.createRadialGradient(W * 0.6, H * 1.05, 0, W * 0.6, H * 1.05, 560);
+warm.addColorStop(0, 'rgba(255,140,90,0.3)'); warm.addColorStop(1, 'rgba(255,140,90,0)');
+g.fillStyle = warm; g.fillRect(0, 0, W, H);
+
+g.save(); g.translate(880, 330); g.strokeStyle = 'rgba(255,226,150,0.07)'; g.lineWidth = 1.4;
+for (const [n, r0, r1, w] of [[12, 120, 330, 70], [24, 220, 520, 60]]) {
+  for (let i = 0; i < n; i++) { g.save(); g.rotate(i / n * Math.PI * 2); g.beginPath();
+    g.moveTo(r0, 0); g.quadraticCurveTo((r0 + r1) / 2, -w, r1, 0); g.quadraticCurveTo((r0 + r1) / 2, w, r0, 0); g.stroke(); g.restore(); }
+}
+g.restore();
+for (let i = 0; i < 240; i++) {
+  const x = rnd() * W, y = rnd() * H, r = 0.4 + rnd() * 1.3;
+  g.globalAlpha = 0.2 + rnd() * 0.7; g.fillStyle = '#fff4dc'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+}
+g.globalAlpha = 1;
+
+// ---- the board -----------------------------------------------------------------
+const C = 96, COLS = 4, ROWS = 4, OX = 700, OY = 118;     // cell, grid, origin
+const cx = (i) => OX + i * C, cy = (j) => OY + j * C;
+function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const pad = 16;
+g.save(); g.shadowColor = `rgba(${GOLD},0.3)`; g.shadowBlur = 50; g.fillStyle = 'rgba(16,9,44,0.82)';
+rr(OX - pad, OY - pad, COLS * C + pad * 2, ROWS * C + pad * 2, 24); g.fill(); g.restore();
+g.strokeStyle = `rgba(${GOLD},0.32)`; g.lineWidth = 2; rr(OX - pad, OY - pad, COLS * C + pad * 2, ROWS * C + pad * 2, 24); g.stroke();
+for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
+  g.fillStyle = 'rgba(255,255,255,0.04)'; g.strokeStyle = 'rgba(255,226,150,0.09)'; g.lineWidth = 1;
+  rr(cx(i) + 3, cy(j) + 3, C - 6, C - 6, 12); g.fill(); g.stroke();
+}
+const mid = (i, j) => [cx(i) + C / 2, cy(j) + C / 2];
+
+// ---- the light -------------------------------------------------------------------
+// source enters row 1 from the left; splitter at (1,1); bent beam goes down to (1,3),
+// right to (3,3), up the last column to (3,0), then left along row 0 until the stone at (0,0).
+const A = mid(0, 1), SPL = mid(1, 1), M13 = mid(1, 3), M33 = mid(3, 3), M30 = mid(3, 0);
+const src = [OX - 70, A[1]];
+const path1 = [src, [OX + COLS * C + 8, SPL[1]]];                  // straight on, off the right edge
+const path2 = [SPL, M13, M33, M30, [cx(1), M30[1]]];               // the bent beam
+function beam(pts) {
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const [w, a] of [[C * 0.34, 0.1], [C * 0.16, 0.28], [C * 0.05, 0.95]]) {
+    g.strokeStyle = `rgba(${GOLD},${a})`; g.lineWidth = w; g.beginPath(); g.moveTo(...pts[0]);
+    for (const p of pts.slice(1)) g.lineTo(...p); g.stroke();
+  }
+  g.restore();
+}
+beam(path1); beam(path2);
+
+// ---- pieces ---------------------------------------------------------------------
+function wall(i, j) {
+  const [x, y] = mid(i, j), s = C * 0.86;
+  const st = g.createLinearGradient(0, y - s / 2, 0, y + s / 2); st.addColorStop(0, '#4a3f78'); st.addColorStop(1, '#2c2452');
+  g.save(); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 14; g.shadowOffsetY = 5; g.fillStyle = st; rr(x - s / 2, y - s / 2, s, s, 12); g.fill(); g.restore();
+  g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 1.5; rr(x - s / 2, y - s / 2, s, s, 12); g.stroke();
+  g.save(); rr(x - s / 2 + 3, y - s / 2 + 3, s - 6, s - 6, 10); g.clip(); g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 1.2;
+  for (let k = -s; k < s * 2; k += C * 0.16) { g.beginPath(); g.moveTo(x - s / 2 + k, y + s / 2); g.lineTo(x - s / 2 + k + s, y - s / 2); g.stroke(); }
+  g.restore();
+  g.strokeStyle = 'rgba(255,226,150,0.35)'; g.lineWidth = 1.4;
+  for (let k = 0; k < 6; k++) { g.save(); g.translate(x, y); g.rotate(k / 6 * Math.PI * 2); g.beginPath(); g.ellipse(0, -C * 0.13, C * 0.06, C * 0.12, 0, 0, 7); g.stroke(); g.restore(); }
+}
+function mirror(i, j, slash, kind) {      // kind: 'turn' | 'fixed' | 'split'
+  const [x, y] = mid(i, j), half = C * 0.4;
+  if (kind !== 'fixed') {
+    g.fillStyle = kind === 'split' ? 'rgba(127,227,255,0.08)' : 'rgba(255,226,150,0.08)';
+    g.strokeStyle = kind === 'split' ? 'rgba(127,227,255,0.45)' : 'rgba(255,226,150,0.42)'; g.lineWidth = 2;
+    g.beginPath(); g.arc(x, y, C * 0.4, 0, 7); g.fill(); g.stroke();
+  } else { g.fillStyle = 'rgba(0,0,0,0.28)'; rr(x - C * 0.4, y - C * 0.4, C * 0.8, C * 0.8, 12); g.fill(); }
+  g.save(); g.translate(x, y); g.rotate(slash ? -Math.PI / 4 : Math.PI / 4); g.lineCap = 'round';
+  g.shadowColor = kind === 'split' ? 'rgba(127,227,255,0.9)' : kind === 'fixed' ? 'rgba(217,154,85,0.7)' : 'rgba(200,210,255,0.85)'; g.shadowBlur = C * 0.16;
+  g.strokeStyle = kind === 'split' ? '#8fe9ff' : kind === 'fixed' ? '#d99a55' : '#f3f0ff';
+  if (kind === 'split') { for (const o of [-C * 0.045, C * 0.045]) { g.lineWidth = C * 0.035; g.beginPath(); g.moveTo(-half, o); g.lineTo(half, o); g.stroke(); } }
+  else { g.lineWidth = C * 0.08; g.beginPath(); g.moveTo(-half, 0); g.lineTo(half, 0); g.stroke(); }
+  g.shadowBlur = 0; g.fillStyle = kind === 'fixed' ? '#7a4a22' : '#7a6bd6'; g.beginPath(); g.arc(0, 0, C * 0.055, 0, 7); g.fill(); g.restore();
+}
+function lamp(i, j, lit, t) {
+  const [x, y0] = mid(i, j), r = C * 0.27, by = y0 + C * 0.1;
+  if (lit) { g.save(); g.globalCompositeOperation = 'lighter';
+    const gl = g.createRadialGradient(x, by - r * 0.9, 0, x, by - r * 0.9, C * 1.0); gl.addColorStop(0, 'rgba(255,190,90,0.65)'); gl.addColorStop(1, 'rgba(255,150,60,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(x, by - r * 0.9, C * 1.0, 0, 7); g.fill(); g.restore(); }
+  const clay = g.createLinearGradient(0, by - r * 0.2, 0, by + r * 1.1); clay.addColorStop(0, '#d9774a'); clay.addColorStop(1, '#8f3d22');
+  g.fillStyle = clay; g.beginPath(); g.moveTo(x - r * 1.25, by); g.quadraticCurveTo(x - r, by + r * 1.25, x, by + r * 1.25); g.quadraticCurveTo(x + r, by + r * 1.25, x + r * 1.25, by); g.closePath(); g.fill();
+  g.fillStyle = '#f2a35e'; g.beginPath(); g.ellipse(x, by, r * 1.25, r * 0.4, 0, 0, 7); g.fill();
+  g.fillStyle = '#ffcf7a'; g.beginPath(); g.ellipse(x, by, r * 0.95, r * 0.26, 0, 0, 7); g.fill();
+  g.fillStyle = '#2a1a12'; g.fillRect(x - 1.5, by - r * 0.3, 3, r * 0.32);
+  const hgt = r * 2.0, wid = r * 0.72, topY = by - r * 0.3 - hgt;
+  const fl = g.createLinearGradient(0, topY, 0, by); fl.addColorStop(0, '#fff6c8'); fl.addColorStop(0.5, '#ffc04a'); fl.addColorStop(1, '#ff7a2a');
+  g.fillStyle = fl; g.beginPath(); g.moveTo(x, by - r * 0.28);
+  g.bezierCurveTo(x - wid, by - r * 0.4, x - wid * 0.7, by - r * 0.3 - hgt * 0.55, x + t, topY);
+  g.bezierCurveTo(x + wid * 0.7, by - r * 0.3 - hgt * 0.55, x + wid, by - r * 0.4, x, by - r * 0.28); g.fill();
+}
+wall(0, 0);
+mirror(0, 2, true, 'fixed'); mirror(2, 2, true, 'turn'); mirror(2, 1, false, 'turn');
+mirror(1, 1, false, 'split'); mirror(1, 3, false, 'turn'); mirror(3, 3, true, 'turn'); mirror(3, 0, false, 'turn');
+lamp(1, 2, true, 3); lamp(2, 3, true, -3); lamp(3, 1, true, 2); lamp(2, 0, true, -2);
+
+// ---- the light source -----------------------------------------------------------
+{
+  const [x, y] = src, r = C * 0.3;
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const h = g.createRadialGradient(x, y, 0, x, y, r * 3.6); h.addColorStop(0, `rgba(${GOLD},0.65)`); h.addColorStop(1, `rgba(${GOLD},0)`);
+  g.fillStyle = h; g.beginPath(); g.arc(x, y, r * 3.6, 0, 7); g.fill(); g.restore();
+  g.save(); g.translate(x, y); g.strokeStyle = `rgba(${GOLD},0.9)`; g.lineWidth = 3; g.lineCap = 'round';
+  for (let k = 0; k < 8; k++) { g.rotate(Math.PI / 4); g.beginPath(); g.moveTo(r * 1.15, 0); g.lineTo(r * (k % 2 ? 1.5 : 1.85), 0); g.stroke(); } g.restore();
+  g.fillStyle = '#fff7d6'; g.beginPath(); g.arc(x, y, r * 0.8, 0, 7); g.fill(); g.fillStyle = '#ffd36b'; g.beginPath(); g.arc(x, y, r * 0.5, 0, 7); g.fill();
+}
+
+// ---- text -------------------------------------------------------------------------
+const fade = g.createLinearGradient(0, 0, 640, 0);
+fade.addColorStop(0, 'rgba(5,3,15,0.8)'); fade.addColorStop(0.7, 'rgba(5,3,15,0.4)'); fade.addColorStop(1, 'rgba(5,3,15,0)');
+g.fillStyle = fade; g.fillRect(0, 0, 640, H);
+g.textBaseline = 'alphabetic';
+g.font = '600 22px "Avenir Next", "Segoe UI", sans-serif'; g.letterSpacing = '6px'; g.fillStyle = '#bdb0dc'; g.fillText('JYOTI · THE LIGHT WITHIN', 74, 172);
+g.font = 'italic 400 66px Georgia, serif'; g.letterSpacing = '2px'; g.fillStyle = '#ffe9a8';
+g.shadowColor = 'rgba(255,180,84,0.45)'; g.shadowBlur = 30; g.fillText('Light the', 74, 252);
+g.font = '700 128px Georgia, serif'; g.letterSpacing = '12px';
+const tg = g.createLinearGradient(0, 270, 0, 370); tg.addColorStop(0, '#fff3c4'); tg.addColorStop(1, '#ffc15a');
+g.shadowBlur = 44; g.shadowColor = 'rgba(255,180,84,0.6)'; g.fillStyle = tg; g.fillText('DEEPAM', 66, 372);
+g.shadowBlur = 0; g.shadowColor = 'transparent';
+g.font = 'italic 400 36px Georgia, serif'; g.letterSpacing = '1px'; g.fillStyle = '#e1d5ff'; g.fillText('turn the mirrors · kindle every lamp', 74, 438);
+g.font = '700 21px "Avenir Next", "Segoe UI", sans-serif'; g.letterSpacing = '3px'; g.fillStyle = 'rgba(255,233,168,0.85)';
+g.fillText('A NEW PUZZLE DAILY  ·  60 LEVELS  ·  CHALLENGE A FRIEND', 74, 508);
+</script></body></html>

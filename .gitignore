@@ -1,0 +1,8 @@
+node_modules
+dist
+.netlify
+.DS_Store
+*.log
+.env.local
+# intermediate render; the compressed JPEG next to it is what ships
+**/design/og.png
