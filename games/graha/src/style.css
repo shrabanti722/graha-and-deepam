@@ -478,9 +478,12 @@ body {
 
 .title {
   display: block;
-  font-size: clamp(64px, min(22vw, 14vh), 120px);
-  letter-spacing: 0.22em;
-  padding-left: 0.22em;
+  /* Stays inside the playfield column, which is 420 world units wide at
+     min(height / 760, width / 456) scale: that is min(55vh, 92vw). */
+  font-size: min(9.6vh, 16vw, 112px);
+  letter-spacing: 0.18em;
+  padding-left: 0.18em;
+  white-space: nowrap;
   font-style: normal;
   font-weight: 700;
   text-shadow: 0 0 40px rgba(255, 180, 84, 0.55), 0 4px 30px rgba(255, 180, 84, 0.35);
